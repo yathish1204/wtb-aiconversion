@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>eznow — Map Mockup</title>
+    <style>
+      :root {
+        --sidebar-width: 340px;
+        --accent: #00a6ff;
+        --dark: #111;
+        --muted: #666;
+        --card-padding: 10px;
+        --card-gap: 6px;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        font-family: "Segoe UI", Roboto, Arial, sans-serif;
+        background: #efefef;
+        color: #111;
+      }
+      .app {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Top bar */
+      .topbar {
+        height: 48px;
+        background: #151515;
+        color: white;
+        display: flex;
+        align-items: center;
+        padding: 6px 12px;
+        gap: 12px;
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+        font-size: 20px;
+        color: #0a74c2;
+      }
+      .logo .pin {
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        background: #0a74c2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 700;
+      }
+      .top-actions {
+        margin-left: auto;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        color: #ddd;
+        font-size: 14px;
+      }
+      .top-actions .time {
+        background: #fff;
+        color: #111;
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-weight: 600;
+      }
+
+      /* main area */
+      .main {
+        flex: 1;
+        display: flex;
+        height: calc(100% - 48px);
+      }
+
+      /* sidebar */
+      .sidebar {
+        width: var(--sidebar-width);
+        background: #fff;
+        border-right: 4px solid rgba(0, 0, 0, 0.05);
+        padding: 12px;
+        box-sizing: border-box;
+        overflow: auto;
+        position: relative;
+      }
+      .search {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .search input {
+        flex: 1;
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid #ddd;
+      }
+      .sort-btn {
+        padding: 8px 10px;
+        background: #f2f2f2;
+        border-radius: 6px;
+        border: 1px solid #e2e2e2;
+        font-size: 13px;
+      }
+
+      .cards {
+        display: flex;
+        flex-direction: column;
+        gap: var(--card-gap);
+        padding-right: 6px;
+      }
+
+      .card {
+        padding: var(--card-padding);
+        border-radius: 6px;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.03) inset;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        cursor: pointer;
+        transition: transform 0.08s ease, box-shadow 0.08s ease;
+        position: relative;
+      }
+      .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+      }
+
+      .card .icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 6px;
+        background: #0a74c2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .card .body {
+        flex: 1;
+        font-size: 13px;
+        line-height: 1.1;
+        color: #111;
+      }
+      .card .meta {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 6px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .card .route {
+        font-weight: 700;
+        color: #fff;
+        padding: 6px 8px;
+        border-radius: 6px;
+        font-size: 12px;
+        display: inline-block;
+      }
+
+      /* card color variants */
+      .card.green {
+        background: #e6f7ef;
+      }
+      .card.green .icon {
+        background: #1aa75a;
+      }
+      .card.yellow {
+        background: #fff7e6;
+      }
+      .card.yellow .icon {
+        background: #ffb627;
+      }
+      .card.pink {
+        background: #ffe6ef;
+      }
+      .card.pink .icon {
+        background: #ff6b8a;
+      }
+      .card.gray {
+        background: #f2f2f2;
+      }
+      .card.gray .icon {
+        background: #888;
+      }
+
+      .card .status {
+        font-weight: 700;
+        color: #111;
+        margin-right: 6px;
+      }
+
+      /* map area */
+      .map-wrap {
+        flex: 1;
+        position: relative;
+        overflow: hidden;
+        background: #d8eae8;
+      }
+
+      /* Google Maps iframe fills the area */
+      .map-iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        filter: saturate(0.98) contrast(1);
+      }
+
+      /* overlay markers */
+      .markers {
+        position: absolute;
+        inset: 0;
+        pointer-events: none; /* allow iframe to receive pans - click-through markers will be handled with JS enabling pointer-events where needed */
+      }
+      .marker {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        pointer-events: auto;
+      }
+      .marker .pin {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-weight: 700;
+        font-size: 12px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+        border: 3px solid #fff;
+      }
+      .marker .pin.green {
+        background: #1aa75a;
+      }
+      .marker .pin.yellow {
+        background: #ffb627;
+        color: #111;
+      }
+      .marker .pin.red {
+        background: #e94b4b;
+      }
+      .marker .pin.blue {
+        background: #2e9efc;
+      }
+      .marker .extra {
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        color: #444;
+        border: 1px solid rgba(0, 0, 0, 0.06);
+      }
+
+      .marker .label {
+        background: rgba(255, 255, 255, 0.95);
+        padding: 6px 8px;
+        border-radius: 6px;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+        font-size: 12px;
+        margin-left: 8px;
+        display: none;
+      }
+      .marker:hover .label {
+        display: block;
+        pointer-events: auto;
+      }
+
+      /* right control panel */
+      .right-panel {
+        position: absolute;
+        right: 18px;
+        top: 80px;
+        width: 76px;
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 8px;
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        align-items: center;
+      }
+      .right-panel button {
+        background: none;
+        border: 0;
+        cursor: pointer;
+        padding: 6px;
+        border-radius: 6px;
+        font-size: 13px;
+        color: #333;
+      }
+      .right-panel .sep {
+        height: 8px;
+        width: 100%;
+        border-top: 1px solid #eee;
+        margin-top: 4px;
+      }
+
+      /* tooltip used on cards and markers */
+      .tooltip {
+        position: absolute;
+        background: #111;
+        color: #fff;
+        padding: 8px 10px;
+        border-radius: 6px;
+        font-size: 13px;
+        white-space: nowrap;
+        transform: translate(-50%, -110%);
+        display: none;
+      }
+      .card .tooltip-inline {
+        display: none;
+      }
+      .card:hover .tooltip-inline {
+        display: block;
+        position: absolute;
+        left: 120px;
+        top: 8px;
+        z-index: 30;
+        transform: none;
+        background: #222;
+      }
+
+      /* small helpers */
+      .muted {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .bus-number {
+        font-weight: 800;
+        color: #fff;
+      }
+
+      /* responsive */
+      @media (max-width: 900px) {
+        .sidebar {
+          width: 280px;
+        }
+      }
+      @media (max-width: 700px) {
+        .sidebar {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="topbar">
+        <div class="logo">
+          <div class="pin">ez</div>
+          eznow
+        </div>
+        <nav
+          style="
+            display: flex;
+            gap: 12px;
+            color: #bfbfbf;
+            font-size: 13px;
+            margin-left: 8px;
+          "
+        >
+          <div>Ops Mgr</div>
+          <div>Bus Mgr</div>
+          <div>Sub Bus</div>
+          <div>Idle</div>
+          <div>Student</div>
+          <div>Employee</div>
+        </nav>
+        <div class="top-actions">
+          <div class="time">1:20 PM</div>
+          <div>Help</div>
+          <div
+            style="
+              width: 28px;
+              height: 28px;
+              border-radius: 6px;
+              background: #222;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+            "
+          >
+            ⌄
+          </div>
+        </div>
+      </div>
+
+      <div class="main">
+        <aside class="sidebar">
+          <div class="search">
+            <input placeholder="Search..." />
+            <div class="sort-btn">Sort Options ▾</div>
+          </div>
+
+          <div class="cards" id="cardList">
+            <!-- Sample cards -->
+            <div class="card green" data-id="100" onclick="focusMarker('m1')">
+              <div class="icon">100</div>
+              <div class="body">
+                <div class="status">
+                  Bus: 100
+                  <span style="font-weight: 600; color: #0a74c2"
+                    >Route: 100</span
+                  >
+                </div>
+                <div class="meta">
+                  <span class="muted">Daytona Trans</span
+                  ><span class="muted">20 mph ➜ East • Inactive</span>
+                </div>
+              </div>
+              <div class="tooltip-inline">
+                Bus 100 logged in @ 1:20 PM<br />Bus Operator: James Smith<br />Assistant:
+                Kevin Jones
+              </div>
+            </div>
+
+            <div class="card green" data-id="101" onclick="focusMarker('m2')">
+              <div class="icon">100</div>
+              <div class="body">
+                <div class="status">
+                  Bus: 100
+                  <span style="font-weight: 600; color: #0a74c2"
+                    >Route: 100</span
+                  >
+                </div>
+                <div class="meta">
+                  <span class="muted">Daytona Trans</span
+                  ><span class="muted">20 mph ➜ East • Inactive</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card pink" data-id="102" onclick="focusMarker('m3')">
+              <div class="icon">100</div>
+              <div class="body">
+                <div class="status">
+                  Bus: 100
+                  <span style="font-weight: 600; color: #c2185b"
+                    >Route: N/A</span
+                  >
+                </div>
+                <div class="meta">
+                  <span class="muted">Daytona Trans</span
+                  ><span class="muted">20 mph ➜ East • Inactive</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card yellow" data-id="103" onclick="focusMarker('m4')">
+              <div class="icon">100</div>
+              <div class="body">
+                <div class="status">
+                  Bus: 100
+                  <span style="font-weight: 600; color: #8a3e00"
+                    >Route: 100</span
+                  >
+                </div>
+                <div class="meta">
+                  <span class="muted">Daytona Trans</span
+                  ><span class="muted">20 mph ➜ East • Inactive</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card gray" data-id="104" onclick="focusMarker('m5')">
+              <div class="icon">100</div>
+              <div class="body">
+                <div class="status">
+                  Bus: 100
+                  <span style="font-weight: 600; color: #333">Route: 100</span>
+                </div>
+                <div class="meta">
+                  <span class="muted">Daytona Trans</span
+                  ><span class="muted">20 mph ➜ East • Inactive</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- repeat a few to show the long list like screenshot -->
+            <div class="card green">
+              <div class="icon">100</div>
+              <div class="body">
+                <div class="status">Bus: 100 Route: 100</div>
+                <div class="meta">
+                  <span class="muted">Daytona Trans</span
+                  ><span class="muted">20 mph</span>
+                </div>
+              </div>
+            </div>
+            <div class="card pink">
+              <div class="icon">100</div>
+              <div class="body">
+                <div class="status">Bus: 100 Route: N/A</div>
+                <div class="meta">
+                  <span class="muted">Daytona Trans</span
+                  ><span class="muted">20 mph</span>
+                </div>
+              </div>
+            </div>
+            <div class="card yellow">
+              <div class="icon">100</div>
+              <div class="body">
+                <div class="status">Bus: 100 Route: 100</div>
+                <div class="meta">
+                  <span class="muted">Daytona Trans</span
+                  ><span class="muted">20 mph</span>
+                </div>
+              </div>
+            </div>
+            <div class="card gray">
+              <div class="icon">100</div>
+              <div class="body">
+                <div class="status">Bus: 100 Route: 100</div>
+                <div class="meta">
+                  <span class="muted">Daytona Trans</span
+                  ><span class="muted">20 mph</span>
+                </div>
+              </div>
+            </div>
+            <div style="height: 40px"></div>
+          </div>
+        </aside>
+
+        <section class="map-wrap">
+          <!-- Google Maps iframe embed centered over central Florida (approx). You can change the src to any other embedded map location / zoom -->
+          <iframe
+            class="map-iframe"
+            src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d199917.23004997673!2d-81.209339!3d28.613832!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2sus!4v1700811200000!5m2!1sen!2sus"
+            allowfullscreen=""
+            loading="lazy"
+          ></iframe>
+
+          <div class="markers" id="markers">
+            <!-- Markers are positioned with left/top % to visually match screenshot -->
+            <div
+              class="marker"
+              id="m1"
+              style="left: 68%; top: 10%"
+              title="Bus 100 - Daytona Beach"
+            >
+              <div class="pin green">100</div>
+              <div class="label">
+                <strong>Bus 100</strong>
+                <div style="font-size: 12px; color: #666">
+                  Daytona Trans — 20 mph • East
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="marker"
+              id="m2"
+              style="left: 70%; top: 22%"
+              title="Bus 100 - Palm Coast"
+            >
+              <div class="pin yellow">100</div>
+              <div class="label">
+                <strong>Bus 100</strong>
+                <div style="font-size: 12px; color: #666">
+                  Route: 100 — Inactive
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="marker"
+              id="m3"
+              style="left: 60%; top: 36%"
+              title="Bus 100 - DeLand"
+            >
+              <div class="pin red">100</div>
+              <div class="label">
+                <strong>Bus 100</strong>
+                <div style="font-size: 12px; color: #666">
+                  Route: N/A — Inactive
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="marker"
+              id="m4"
+              style="left: 55%; top: 60%"
+              title="Bus 100 - Orlando North"
+            >
+              <div class="pin blue">100</div>
+              <div class="label">
+                <strong>Bus 100</strong>
+                <div style="font-size: 12px; color: #666">
+                  Daytona Trans — 20 mph
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="marker"
+              id="m5"
+              style="left: 50%; top: 73%"
+              title="Bus 100 - Winter Garden"
+            >
+              <div class="pin green">100</div>
+              <div class="label">
+                <strong>Bus 100</strong>
+                <div style="font-size: 12px; color: #666">
+                  Route: 100 — Stopped
+                </div>
+              </div>
+            </div>
+
+            <!-- group cluster icon -->
+            <div class="marker" id="cluster1" style="left: 72%; top: 16%">
+              <div class="extra">🏫</div>
+              <div
+                class="pin blue"
+                style="
+                  width: 28px;
+                  height: 28px;
+                  border-radius: 8px;
+                  padding: 0;
+                  font-size: 11px;
+                "
+              >
+                100
+              </div>
+              <div class="label">
+                <strong>School Cluster</strong>
+                <div style="font-size: 12px; color: #666">3 items</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="right-panel">
+            <button title="Display">Display▾</button>
+            <div class="sep"></div>
+            <button title="Geozones">Geozones</button>
+            <button title="Address">Address</button>
+            <button title="Info">Info</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      // Simple interactivity: focusing markers by id: highlight and center the iframe by adjusting scroll (visual only).
+      function focusMarker(id) {
+        const marker = document.getElementById(id);
+        if (!marker) return;
+        // highlight
+        document
+          .querySelectorAll(".marker")
+          .forEach(
+            (m) => (m.style.transform = "translate(-50%,-50%) scale(1)")
+          );
+        marker.style.transform = "translate(-50%,-50%) scale(1.15)";
+        // show label briefly
+        const label = marker.querySelector(".label");
+        if (label) {
+          label.style.display = "block";
+          setTimeout(() => {
+            label.style.display = "";
+          }, 3500);
+        }
+        // On a real map you'd call map.panTo(latlng). Since this is an iframe mock, we animate a small visual pulse.
+        const orig = marker.style.zIndex;
+        marker.style.zIndex = 999;
+        setTimeout(() => (marker.style.zIndex = orig), 2600);
+      }
+
+      // show native title as tooltip fallback
+      document.querySelectorAll(".marker").forEach((m) => {
+        m.addEventListener("mouseenter", () => {
+          const pin = m.querySelector(".pin");
+          if (pin) pin.style.boxShadow = "0 10px 24px rgba(0,0,0,0.25)";
+        });
+        m.addEventListener("mouseleave", () => {
+          const pin = m.querySelector(".pin");
+          if (pin) pin.style.boxShadow = "0 2px 6px rgba(0,0,0,0.25)";
+        });
+      });
+
+      // Make the card clickable / highlight corresponding marker
+      document.querySelectorAll(".card").forEach((card, idx) => {
+        card.addEventListener("click", () => {
+          const mapMarkers = ["m1", "m2", "m3", "m4", "m5"];
+          const id = mapMarkers[idx] || "m1";
+          focusMarker(id);
+        });
+      });
+    </script>
+  </body>
+</html>
